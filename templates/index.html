@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management | TestForge</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">TF</div>
+        <div>
+            <h2>TestForge</h2>
+            <span>QA Testing Environment</span>
+        </div>
+    </div>
+
+    <div class="nav-section">WORKSPACE</div>
+    <div class="nav-item active">▦ &nbsp; Employees</div>
+    <div class="nav-item">◈ &nbsp; Management</div>
+
+    <div class="sidebar-footer">
+        <span>APPLICATION MODULE</span>
+        <strong>Employee Management v1.0</strong>
+        <small>Local testing environment</small>
+    </div>
+</div>
+
+<main class="main-content">
+
+    <header class="topbar">
+        <div>
+            <span class="breadcrumb">Workspace / Employees</span>
+            <h1>Employee Management</h1>
+            <p>Manage employee records and organizational information.</p>
+        </div>
+        <div class="status">
+            <span class="status-dot"></span> System Online
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span>Total Employees</span>
+            <h2>{{ employees|length }}</h2>
+            <small>Currently displayed records</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Departments</span>
+            <h2>
+                {{ employees|map(attribute='department')|unique|list|length }}
+            </h2>
+            <small>Departments represented</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Application Status</span>
+            <h2 class="online-text">Active</h2>
+            <small>Database connected</small>
+        </div>
+    </section>
+
+    <section class="panel add-panel">
+        <div class="section-heading">
+            <div>
+                <h2>Add New Employee</h2>
+                <p>Enter employee details to create a new record.</p>
+            </div>
+            <span class="section-tag">CREATE RECORD</span>
+        </div>
+
+        <form action="{{ url_for('main.add') }}"
+              method="POST"
+              class="employee-form">
+
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="name"
+                       placeholder="Enter employee name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email"
+                       placeholder="name@company.com" required>
+            </div>
+
+            <div class="form-group">
+                <label>Department</label>
+                <select name="department" required>
+                    <option value="">Select department</option>
+                    <option>Engineering</option>
+                    <option>Quality Assurance</option>
+                    <option>Human Resources</option>
+                    <option>Finance</option>
+                    <option>Marketing</option>
+                    <option>Operations</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Annual Salary (INR)</label>
+                <input type="number" name="salary"
+                       placeholder="Enter salary"
+                       min="0.01" step="0.01" required>
+            </div>
+
+            <button type="submit" class="primary-btn">
+                + Add Employee
+            </button>
+        </form>
+    </section>
+
+    <section class="panel employee-panel">
+        <div class="section-heading">
+            <div>
+                <h2>Employee Directory</h2>
+                <p>View, search and manage employee records.</p>
+            </div>
+            <span class="record-count">
+                {{ employees|length }} Records
+            </span>
+        </div>
+
+        <form action="{{ url_for('main.index') }}"
+              method="GET" class="search-form">
+            <input type="text" name="search"
+                   placeholder="Search by employee name or department..."
+                   value="{{ request.args.get('search', '') }}">
+            <button type="submit" class="secondary-btn">Search</button>
+            <a href="{{ url_for('main.index') }}"
+               class="reset-btn">Reset</a>
+        </form>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>EMPLOYEE</th>
+                        <th>DEPARTMENT</th>
+                        <th>ANNUAL SALARY</th>
+                        <th>ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for employee in employees %}
+                    <tr>
+                        <td>#{{ employee.id }}</td>
+                        <td>
+                            <strong>{{ employee.name }}</strong>
+                            <small class="email">{{ employee.email }}</small>
+                        </td>
+                        <td>
+                            <span class="department-badge">
+                                {{ employee.department }}
+                            </span>
+                        </td>
+                        <td>₹{{ "%.2f"|format(employee.salary) }}</td>
+                        <td>
+                            <div class="actions">
+                                <details class="edit-details">
+                                    <summary class="edit-btn">Edit</summary>
+
+                                    <form action="{{ url_for('main.update', employee_id=employee.id) }}"
+                                          method="POST"
+                                          class="edit-form">
+
+                                        <label>Name</label>
+                                        <input name="name" value="{{ employee.name }}" required>
+
+                                        <label>Email</label>
+                                        <input type="email" name="email"
+                                               value="{{ employee.email }}" required>
+
+                                        <label>Department</label>
+                                        <input name="department"
+                                               value="{{ employee.department }}" required>
+
+                                        <label>Salary</label>
+                                        <input type="number" name="salary"
+                                               value="{{ employee.salary }}"
+                                               min="0.01" step="0.01" required>
+
+                                        <button class="primary-btn" type="submit">
+                                            Save Changes
+                                        </button>
+                                    </form>
+                                </details>
+
+                                <form action="{{ url_for('main.delete', employee_id=employee.id) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Delete this employee?');">
+                                    <button class="delete-btn" type="submit">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            No employee records found.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        TestForge QA Testing Environment · Employee Management System
+    </footer>
+
+</main>
+
+</body>
+</html>
